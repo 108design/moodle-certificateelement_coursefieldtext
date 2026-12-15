@@ -160,7 +160,23 @@ class element extends \tool_certificate\element {
     /** The native HTML cell applies its refpoint alignment to every explicit line. */
     public function render($pdf, $preview, $user, $issue) {
         $settings = $this->settings();
-        $text = $preview ? source::preview_html((string)$settings['field'], (int)$settings['previewcourseid']) :
+        $this->render_text($pdf, $settings, $preview ? (int)$settings['previewcourseid'] : null, $issue, false);
+    }
+
+    /** Use the current course only for a read-only preview, never for a real issue. */
+    public function render_course_pdf(\pdf $pdf, int $courseid): text_fit {
+        require_capability('moodle/course:update', \context_course::instance($courseid));
+        $settings = $this->settings();
+        $fit = $this->render_text($pdf, $settings, $courseid, null, true);
+        if (!$fit) {
+            throw new \coding_exception('Missing certificate text measurement');
+        }
+        return $fit;
+    }
+
+    private function render_text($pdf, array $settings, ?int $courseid, $issue, bool $diagnostic): ?text_fit {
+        $preview = $courseid !== null;
+        $text = $preview ? source::preview_html((string)$settings['field'], $courseid) :
             ($issue ? source::issued_html((string)$settings['field'], $issue) : '');
         // Use only the decoded issue snapshot, never current course or designer preview values.
         if (!empty($settings['documenttitle']) && !$preview && $issue) {
@@ -170,24 +186,30 @@ class element extends \tool_certificate\element {
             }
         }
         $text = small_text::render($text, $settings['smalltextsize'], (float)$this->get_fontsize());
-        $alignment = $preview ? source::preview_alignment((string)$settings['field'], (int)$settings['previewcourseid']) :
+        $alignment = $preview ? source::preview_alignment((string)$settings['field'], $courseid) :
             ($issue ? source::issued_alignment((string)$settings['field'], $issue) : '');
-        $courseanchor = $preview ? source::preview_vertical_anchor((string)$settings['field'], (int)$settings['previewcourseid']) :
+        $courseanchor = $preview ? source::preview_vertical_anchor((string)$settings['field'], $courseid) :
             ($issue ? source::issued_vertical_anchor((string)$settings['field'], $issue) : '');
         $anchor = $courseanchor === '' ? $settings['verticalanchor'] : $courseanchor;
-        $target = $alignment === '' && $anchor === 'top' && $settings['areaheight'] === null ? $pdf :
-            new aligned_pdf($pdf, $alignment, $anchor, $settings['areaheight'], (float)$this->get_page()->to_record()->height);
-        $height = $settings['lineheight'];
-        if ($height === null) {
-            \tool_certificate\element_helper::render_content($target, $this, $text);
-            return;
+        $name = $this->get_name() ?: $settings['field'];
+        if ($name !== $settings['field'] && $settings['field'] !== '') {
+            $name .= ' (' . $settings['field'] . ')';
         }
-        $previousheight = $pdf->getCellHeightRatio();
+        $target = !$diagnostic && $alignment === '' && $anchor === 'top' && $settings['areaheight'] === null ? $pdf :
+            new aligned_pdf($pdf, $alignment, $anchor, $settings['areaheight'],
+                (float)$this->get_page()->to_record()->height, $name, $diagnostic);
+        $height = $settings['lineheight'];
+        $previousheight = $height === null ? null : $pdf->getCellHeightRatio();
         try {
-            $pdf->setCellHeightRatio($height);
+            if ($height !== null) {
+                $pdf->setCellHeightRatio($height);
+            }
             \tool_certificate\element_helper::render_content($target, $this, $text);
+            return $diagnostic ? $target->measurement() : null;
         } finally {
-            $pdf->setCellHeightRatio($previousheight);
+            if ($previousheight !== null) {
+                $pdf->setCellHeightRatio($previousheight);
+            }
         }
     }
 

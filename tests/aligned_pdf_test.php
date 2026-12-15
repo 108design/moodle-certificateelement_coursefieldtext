@@ -141,4 +141,28 @@ final class aligned_pdf_test extends \PHPUnit\Framework\TestCase {
         $this->expectExceptionMessage(get_string('middleneedsarea', 'certificateelement_coursefieldtext'));
         new aligned_pdf($pdf, '', 'middle');
     }
+
+    public function test_fit_uses_unrounded_height_and_one_line_reserve(): void {
+        $this->assertSame('fits', (new text_fit('A', 35, 40, 5))->status());
+        $this->assertSame('tight', (new text_fit('A', 35.01, 40, 5))->status());
+        $this->assertSame('tight', (new text_fit('A', 40, 40, 5))->status());
+        $this->assertSame('overflow', (new text_fit('A', 40.001, 40, 5))->status());
+        $this->assertSame('auto', (new text_fit('A', 50, null, 5))->status());
+        $this->assertSame('fits', (new text_fit('A', 0, 3, 5))->status());
+    }
+
+    public function test_overflow_error_names_field_and_excess_without_printing_content(): void {
+        $pdf = $this->pdf(90.488);
+        $target = new aligned_pdf($pdf, '', 'top', 90, 297, 'Lower text (details)');
+        try {
+            $target->writeHTMLCell(165, 0, 22.5, 178, 'Private value', 0, 0, false, true, 'C');
+            $this->fail('Expected overflow');
+        } catch (\moodle_exception $exception) {
+            $this->assertSame('textoutsidearea', $exception->errorcode);
+            $this->assertStringContainsString('Lower text (details)', $exception->getMessage());
+            $this->assertStringContainsString('0.49 mm', $exception->getMessage());
+            $this->assertStringNotContainsString('Private value', $exception->getMessage());
+            $this->assertSame([], $pdf->writes);
+        }
+    }
 }

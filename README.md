@@ -16,7 +16,7 @@ The text workflow in Certificate Multitool combines two Moodle plugins: course e
 | Part | Role |
 | --- | --- |
 | [Certificate Multitool – Course Field: Multiline Text](https://github.com/108design/moodle-customfield_multiline) | Stores course text, text mode and alignment choices. |
-| [Certificate Multitool – Cert. Element: Multiline Text](https://github.com/108design/moodle-certificateelement_coursefieldtext) | Places those course values on the certificate template and supplies the course HTML preview. |
+| [Certificate Multitool – Cert. Element: Multiline Text](https://github.com/108design/moodle-certificateelement_coursefieldtext) | Places those course values on the certificate template and provides HTML and PDF previews in the course. |
 
 This repository contains the **Cert. Element** part of the pair. It preserves explicit line breaks and blank lines.
 
@@ -28,12 +28,12 @@ Use the text pair for course-managed wording and the image pair for course-speci
 | Plugin | Role and companion |
 | --- | --- |
 | [Certificate Multitool – Course Field: Multiline Text](https://github.com/108design/moodle-customfield_multiline) | Stores course text, text mode and alignment. Pair it with Cert. Element for certificate output. |
-| [Certificate Multitool – Cert. Element: Multiline Text](https://github.com/108design/moodle-certificateelement_coursefieldtext) | Renders that course text and supplies the course HTML preview. Requires Custom Field and Certificate manager. |
+| [Certificate Multitool – Cert. Element: Multiline Text](https://github.com/108design/moodle-certificateelement_coursefieldtext) | Renders that course text and provides HTML and PDF previews in the course. Requires Custom Field and Certificate manager. |
 | [Certificate Multitool – Course Field: Image](https://github.com/108design/moodle-customfield_courseimage) | Provides a single-image course field. Pair it with Course field image for certificate output. |
 | [Certificate Multitool – Cert. Element: Course Field Image](https://github.com/108design/moodle-certificateelement_coursefieldimg) | Places a course image on the certificate and preserves the issued image copy. Requires Certificate manager; it accepts Course image or a native textarea field with an internal image. |
 | [Certificate Multitool - Cert. Element: Flexible Date](https://github.com/108design/moodle-certificateelement_flexdate) | Formats certificate issue and expiry dates. Requires Certificate manager. |
 
-**Text pair:** install Custom Field and Cert. Element together for the course-text certificate workflow. **Image pair:** install Course image and Course field image together for the single-image upload workflow. The image element can also use a native textarea image without Course image. Course certificate is needed for course-based issuance and the text pair’s course HTML preview.
+**Text pair:** install Custom Field and Cert. Element together for the course-text certificate workflow. **Image pair:** install Course image and Course field image together for the single-image upload workflow. The image element can also use a native textarea image without Course image. Course certificate is needed for course-based issuance and the text pair’s HTML and PDF course previews.
 
 ### Moodle 5.3 qualification
 
@@ -85,7 +85,11 @@ Leave Area height empty to preserve legacy anchoring: Top starts at Position Y a
 
 ## Preview from a course
 
-Course editors can open **More → Certificate Preview** in a course containing a saved Course certificate activity. Choose an activity when several exist; the preview reads its assigned template. It shows current course text and fields, backgrounds, borders and text areas in HTML. The whole page scales proportionally to fit within 90% of the available width and usable window height, keeping its layout intact without horizontal scrolling. Save course/template changes before refreshing. Recipient, date, code and other issue values use placeholders. The view creates no certificate or PDF and leaves the designer preview course unchanged. Browser fonts and wrapping may differ from the final PDF. Unknown elements and images embedded in text fields are marked as unavailable; native raster images and the optional Course Field Image element are supported. No changes to Course certificate or Certificate manager are needed.
+Open **More → Certificate preview** in the course. If you have several Course certificate activities, choose one and select **Show preview**. Save any changes to the course or template before selecting **Refresh preview**.
+
+The table below each page shows how much vertical space each Multitool text element needs in the PDF. A red outline flags a problem even when the text looks fine in the browser. A yellow outline means less than one standard line remains. For fields without a fixed height, check the space between elements yourself.
+
+Select **Open PDF preview** to check wrapping and spacing with the template fonts. The marked copy uses the current course values, backgrounds and supported images. Participant details, dates, codes and unsupported elements use placeholders. The preview issues no certificate and leaves the designer’s preview course unchanged.
 
 Choose **Middle** for vertical centring within a fixed-height text area. The whole block is centred, so one-line and two-line titles share the same vertical midpoint. Set an Area height in the certificate element first; a missing height is reported instead of silently changing the alignment. Course choices override the element default in both text modes. Existing values and issued exports keep their previous choices.
 

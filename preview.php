@@ -43,6 +43,16 @@ $PAGE->set_url(course_preview::url($courseid, $cmid));
 $PAGE->set_context($context);
 $PAGE->set_pagelayout('incourse');
 $PAGE->set_cacheable(false);
+if (optional_param('pdf', false, PARAM_BOOL)) {
+    $bytes = course_preview::pdf($course, $cmid);
+    \core\session\manager::write_close();
+    header('Content-Type: application/pdf');
+    header('Content-Disposition: inline; filename="certificate-preview.pdf"');
+    header('Cache-Control: private, no-store, max-age=0');
+    header('X-Content-Type-Options: nosniff');
+    echo $bytes;
+    exit;
+}
 $title = get_string('coursepreview', 'certificateelement_coursefieldtext');
 $PAGE->set_title($title);
 $PAGE->set_heading(format_string($course->fullname));
@@ -79,8 +89,12 @@ if (!$activities) {
     echo html_writer::end_tag('form');
     if ($template) {
         echo $OUTPUT->heading($template->get_formatted_name(), 3);
-        echo html_writer::div(html_writer::link(course_preview::url($courseid, $cmid),
-            get_string('refreshpreview', 'certificateelement_coursefieldtext'), ['class' => 'btn btn-secondary mr-2 mb-2']) .
+        $pdfurl = course_preview::url($courseid, $cmid);
+        $pdfurl->param('pdf', 1);
+        echo html_writer::div(html_writer::link($pdfurl, get_string('openpdf', 'certificateelement_coursefieldtext'),
+            ['class' => 'btn btn-primary mr-2 mb-2', 'target' => '_blank', 'rel' => 'noopener']) .
+            html_writer::link(course_preview::url($courseid, $cmid),
+                get_string('refreshpreview', 'certificateelement_coursefieldtext'), ['class' => 'btn btn-secondary mr-2 mb-2']) .
             html_writer::link(new moodle_url('/course/edit.php', ['id' => $courseid]),
                 get_string('editpreviewcourse', 'certificateelement_coursefieldtext'), ['class' => 'btn btn-secondary mb-2']),
             'mb-4');

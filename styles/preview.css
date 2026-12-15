@@ -48,3 +48,81 @@
     left: 50%;
     transform-origin: center;
 }
+
+/* Diagnostic PDFs start overflowing text at the top even for centred or bottom anchors. */
+.coursefieldtext-preview-element[data-fit="overflow"] [data-coursefieldtext-area] {
+    justify-content: flex-start !important;
+}
+.coursefieldtext-preview-element[data-fit="overflow"] [data-coursefieldtext-area],
+.coursefieldtext-preview-element[data-fit="error"] [data-coursefieldtext-area],
+.coursefieldtext-preview-element[data-fit="error"]:not(:has([data-coursefieldtext-area])) {
+    outline: 3px solid #bc2635;
+}
+.coursefieldtext-preview-element[data-fit="tight"] [data-coursefieldtext-area] {
+    outline: 3px dashed #ca9300;
+}
+.coursefieldtext-fit-table td:first-child {
+    overflow-wrap: anywhere;
+}
+.coursefieldtext-fit-table td:nth-child(2),
+.coursefieldtext-fit-table td:nth-child(3) {
+    white-space: nowrap;
+}
+.coursefieldtext-fit-table td:last-child span {
+    display: inline-block;
+    padding: .125rem .5rem;
+    border-radius: .25rem;
+    font-weight: 600;
+}
+.coursefieldtext-status-overflow,
+.coursefieldtext-status-error {
+    background: #fce4e6;
+    color: #861b27;
+}
+.coursefieldtext-status-tight {
+    background: #fff1b8;
+    color: #634900;
+}
+.coursefieldtext-status-fits {
+    background: #dcf4e5;
+    color: #17542e;
+}
+
+.coursefieldtext-fit-label {
+    display: none;
+}
+@media (max-width: 640px) {
+    .coursefieldtext-fit-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    .coursefieldtext-fit-table,
+    .coursefieldtext-fit-table tbody {
+        display: block;
+    }
+    .coursefieldtext-fit-table tbody tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        padding-block: .5rem;
+        border-top: 1px solid var(--bs-border-color, #c9d0d6);
+    }
+    .coursefieldtext-fit-table tbody tr td {
+        padding: .25rem;
+        border: 0;
+        white-space: normal;
+    }
+    .coursefieldtext-fit-table td:first-child,
+    .coursefieldtext-fit-table td:last-child {
+        grid-column: 1 / -1;
+    }
+    .coursefieldtext-fit-table td:first-child {
+        font-weight: 600;
+    }
+    .coursefieldtext-fit-label {
+        display: block;
+        font-size: .875rem;
+    }
+}

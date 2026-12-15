@@ -35,6 +35,7 @@
 "/classes/privacy/provider.php" -export-ignore -export-subst
 "/classes/small_text.php" -export-ignore -export-subst
 "/classes/source.php" -export-ignore -export-subst
+"/classes/text_fit.php" -export-ignore -export-subst
 "/db" -export-ignore -export-subst
 "/db/hooks.php" -export-ignore -export-subst
 "/docs" -export-ignore -export-subst

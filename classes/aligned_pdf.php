@@ -33,8 +33,16 @@ final class aligned_pdf {
     private ?float $areaheight;
     private ?float $pageheight;
 
+    /** Only the explicit course preview path can continue after overflow. */
+    private ?text_fit $fit = null;
+
+    public function measurement(): ?text_fit {
+        return $this->fit;
+    }
+
     public function __construct(object $pdf, string $alignment, string $anchor = 'top',
-            ?float $areaheight = null, ?float $pageheight = null) {
+            ?float $areaheight = null, ?float $pageheight = null, private string $name = '',
+            private bool $diagnostic = false) {
         if (!in_array($alignment, ['', 'L', 'C', 'R'], true) || !in_array($anchor, ['top', 'middle', 'bottom'], true)) {
             throw new \coding_exception('Invalid certificate text alignment');
         }
@@ -53,30 +61,52 @@ final class aligned_pdf {
             if ($this->alignment !== '') {
                 $args[9] = $this->alignment;
             }
-            if ($this->areaheight !== null) {
-                if ($args[3] < 0 || ($this->pageheight !== null &&
-                        $args[3] + $this->areaheight > $this->pageheight + 0.0000001)) {
-                    throw new \moodle_exception('areaoutsidepage', 'certificateelement_coursefieldtext');
+            $top = $args[3];
+            $problem = '';
+            $area = $this->areaheight;
+            if ($area !== null && ($args[3] < 0 || ($this->pageheight !== null &&
+                    $args[3] + $area > $this->pageheight + text_fit::EPSILON))) {
+                $problem = 'areaoutsidepage';
+                if (!$this->diagnostic) {
+                    throw new \moodle_exception($problem, 'certificateelement_coursefieldtext');
                 }
-                if ($args[4] !== '') {
-                    $height = $this->measure_height($args);
-                    if ($height > $this->areaheight + 0.0000001) {
-                        throw new \moodle_exception('textoutsidearea', 'certificateelement_coursefieldtext');
-                    }
-                    if ($this->anchor === 'bottom' || $this->anchor === 'middle') {
-                        $remaining = max(0.0, $this->areaheight - $height);
+            }
+            if ($this->diagnostic || $area !== null || $this->anchor === 'bottom') {
+                $height = $args[4] === '' ? 0.0 : $this->measure_height($args);
+                $line = $this->diagnostic ? $this->pdf->getCellHeight($this->pdf->getFontSize(), false) : 0.0;
+                $fit = new text_fit($this->name, $height, $area, $line, $problem);
+                if ($fit->status() === 'overflow' && !$this->diagnostic) {
+                    throw new \moodle_exception('textoutsidearea', 'certificateelement_coursefieldtext',
+                        '', $fit->details());
+                }
+                if ($args[4] !== '' && $this->anchor !== 'top') {
+                    if ($area !== null) {
+                        $remaining = max(0.0, $area - $height);
                         $args[3] += $this->anchor === 'middle' ? $remaining / 2 : $remaining;
+                    } else {
+                        $args[3] -= $height;
+                        if ($args[3] < -text_fit::EPSILON) {
+                            if (!$this->diagnostic) {
+                                throw new \moodle_exception('textaboveedge', 'certificateelement_coursefieldtext');
+                            }
+                            $fit->problem = 'textaboveedge';
+                        }
+                        $args[3] = max(0.0, $args[3]);
                     }
                 }
-            } else if ($this->anchor === 'bottom' && $args[4] !== '') {
-                $args[3] -= $this->measure_height($args);
-                if ($args[3] < -0.0000001) {
-                    throw new \moodle_exception('textaboveedge', 'certificateelement_coursefieldtext');
+                if ($this->diagnostic) {
+                    $this->fit = $fit;
                 }
-                $args[3] = max(0.0, $args[3]);
             }
         }
-        return $this->pdf->$method(...$args);
+        $result = $this->pdf->$method(...$args);
+        if (isset($fit) && $this->diagnostic && $fit->available !== null && $fit->status() !== 'fits') {
+            $colour = $fit->status() === 'tight' ? [202, 147, 0] : [188, 38, 53];
+            $this->pdf->Rect($args[2], $top, $args[0], $fit->available, 'D', [
+                'all' => ['width' => 0.5, 'color' => $colour],
+            ]);
+        }
+        return $result;
     }
 
     /** Measure actual HTML wrapping, fonts and spacing, then undo all probe output. */

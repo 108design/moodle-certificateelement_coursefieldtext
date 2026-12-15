@@ -153,7 +153,7 @@ final class course_preview_test extends \advanced_testcase {
         get_file_storage()->create_file_from_string(['contextid' => $template->get_context()->id,
             'component' => 'tool_certificate', 'filearea' => 'element', 'itemid' => $image->get_id(),
             'filepath' => '/', 'filename' => 'background.png'], base64_decode(
-                'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j6XQAAAAASUVORK5CYII='));
+                'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII='));
         $second = $generator->create_page($template);
         $generator->create_element($second->get_id(), 'text', ['text' => '<strong>Second page</strong>'] + $base);
         $this->setUser($editor);
@@ -166,6 +166,7 @@ final class course_preview_test extends \advanced_testcase {
             $this->assertStringContainsString(get_string($key, 'certificateelement_coursefieldtext'), $html);
         }
         $this->assertStringNotContainsString('PrivateRecipientName', $html);
+        $this->assertStringStartsWith('%PDF-', course_preview::pdf($course, $activity->cmid));
         $this->assertSame(2, substr_count($html, 'class="coursefieldtext-preview-page"'));
     }
 
@@ -210,6 +211,7 @@ final class course_preview_test extends \advanced_testcase {
         $signature->save((object)['name' => 'issued date', 'posx' => 105, 'posy' => 10, 'data' => '{}',
             'font' => 'freesans', 'fontsize' => 18, 'colour' => '#123456', 'width' => 100]);
         $this->setUser($editor);
+        $this->assertStringStartsWith('%PDF-', course_preview::pdf($course, $activity->cmid));
         foreach ([0 => ['left', 105], 1 => ['center', 55], 2 => ['right', 5]] as $refpoint => [$align, $left]) {
             $signature->save((object)['refpoint' => $refpoint]);
             $html = course_preview::render($course, $activity->cmid);
@@ -227,5 +229,39 @@ final class course_preview_test extends \advanced_testcase {
             }
             $this->assertStringContainsString('font-family: Arial, sans-serif', $doc->saveHTML($node));
         }
+    }
+
+    public function test_pdf_check_reports_all_fields_and_never_issues(): void {
+        global $DB;
+        [$course, $template, $page, $field, $value, $element, $activity, $editor] = $this->fixture();
+        $generator = $this->getDataGenerator()->get_plugin_generator('tool_certificate');
+        foreach (['Too tall' => 5, 'Close' => 11, 'Flexible' => null] as $name => $area) {
+            $generator->create_element($page->get_id(), 'coursefieldtext', [
+                'name' => $name, 'field' => $field->get('shortname'), 'previewcourseid' => 0,
+                'areaheight' => $area, 'verticalanchor' => 'top', 'lineheight' => 1, 'font' => 'freesans',
+                'fontsize' => 14, 'colour' => '#123456', 'width' => 100, 'posx' => 105,
+                'posy' => 30 + ($area ?? 25) * 5, 'refpoint' => 1]);
+        }
+        $this->setUser($editor);
+        $issues = $DB->count_records('tool_certificate_issues');
+        $files = $DB->count_records('files', ['component' => 'tool_certificate']);
+        $html = course_preview::render($course, $activity->cmid);
+        foreach (['fits', 'tight', 'overflow', 'auto'] as $status) {
+            $this->assertStringContainsString('data-fit="' . $status . '"', $html);
+            $this->assertStringContainsString('coursefieldtext-status-' . $status, $html);
+        }
+        $this->assertStringContainsString('Too tall', $html);
+        $this->assertSame(8, substr_count($html, 'class="coursefieldtext-fit-label"'));
+        $bytes = course_preview::pdf($course, $activity->cmid);
+        $this->assertStringStartsWith('%PDF-', $bytes);
+        $this->assertSame($issues, $DB->count_records('tool_certificate_issues'));
+        $this->assertSame($files, $DB->count_records('files', ['component' => 'tool_certificate']));
+    }
+
+    public function test_pdf_rejects_non_editors(): void {
+        [$course, $template, $page, $field, $value, $element, $activity] = $this->fixture();
+        $this->setUser($this->getDataGenerator()->create_user());
+        $this->expectException(\required_capability_exception::class);
+        course_preview::pdf($course, $activity->cmid);
     }
 }
