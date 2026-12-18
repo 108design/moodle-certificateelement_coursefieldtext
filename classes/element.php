@@ -58,7 +58,7 @@ class element extends \tool_certificate\element {
         if ($selected !== '' && !isset($options[$selected])) {
             $options[$selected] = get_string('missingfield', 'certificateelement_coursefieldtext', $selected);
         }
-        $mform->addElement('select', 'field', get_string('coursefield', 'certificateelement_coursefieldtext'), $options);
+        $mform->addElement('autocomplete', 'field', get_string('coursefield', 'certificateelement_coursefieldtext'), $options);
         $mform->addHelpButton('field', 'coursefield', 'certificateelement_coursefieldtext');
         $mform->addRule('field', null, 'required');
         $mform->addElement('course', 'previewcourseid', get_string('previewcourse', 'certificateelement_coursefieldtext'),
