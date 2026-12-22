@@ -24,10 +24,10 @@
  */
 defined('MOODLE_INTERNAL') || die();
 $plugin->component = 'certificateelement_coursefieldtext';
-$plugin->version = 2026121802;
+$plugin->version = 2026122203;
 $plugin->requires = 2024100700;
 $plugin->supported = [405, 503];
 $plugin->incompatible = 504;
 $plugin->maturity = MATURITY_STABLE;
-$plugin->release = '1.10.0';
+$plugin->release = '1.11.0';
 $plugin->dependencies = ['tool_certificate' => 2025031804, 'customfield_multiline' => 2026102700];

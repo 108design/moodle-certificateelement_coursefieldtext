@@ -50,6 +50,8 @@ class element extends \tool_certificate\element {
     }
 
     public function render_form_elements($mform) {
+        global $PAGE;
+        $PAGE->requires->js_call_amd('certificateelement_coursefieldtext/autocomplete_guard', 'init');
         $options = ['' => get_string('choosefield', 'certificateelement_coursefieldtext')];
         foreach (source::fields() as $field) {
             $options[$field->get('shortname')] = $field->get_formatted_name() . ' (' . $field->get('shortname') . ')';

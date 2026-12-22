@@ -16,11 +16,14 @@
 "/amd/build/admin_help.min.js.map" -export-ignore -export-subst
 "/amd/build/admin_help_form.min.js" -export-ignore -export-subst
 "/amd/build/admin_help_form.min.js.map" -export-ignore -export-subst
+"/amd/build/autocomplete_guard.min.js" -export-ignore -export-subst
+"/amd/build/autocomplete_guard.min.js.map" -export-ignore -export-subst
 "/amd/build/preview_fit.min.js" -export-ignore -export-subst
 "/amd/build/preview_fit.min.js.map" -export-ignore -export-subst
 "/amd/src" -export-ignore -export-subst
 "/amd/src/admin_help.js" -export-ignore -export-subst
 "/amd/src/admin_help_form.js" -export-ignore -export-subst
+"/amd/src/autocomplete_guard.js" -export-ignore -export-subst
 "/amd/src/preview_fit.js" -export-ignore -export-subst
 "/classes" -export-ignore -export-subst
 "/classes/aligned_pdf.php" -export-ignore -export-subst
